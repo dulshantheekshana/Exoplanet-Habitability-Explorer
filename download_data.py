@@ -10,12 +10,19 @@ query = """
 SELECT
     pl_name,
     hostname,
-    pl_rade,
-    pl_bmassj,
+pl_rade,
+pl_radeerr1,
+pl_radeerr2,
+pl_bmassj,
+pl_bmassprov,
+pl_bmassjerr1,
+pl_bmassjerr2,
+pl_bmassjlim,
     pl_orbper,
     pl_eqt,
     st_teff,
     sy_dist
+
 FROM pscomppars
 """
 
@@ -27,7 +34,10 @@ response = requests.get(
     timeout=60
 )
 
-response.raise_for_status()
+if response.status_code != 200:
+    print("\nNASA ERROR DETAILS:")
+    print(response.text)
+    raise SystemExit
 
 df = pd.read_csv(StringIO(response.text))
 
@@ -42,3 +52,5 @@ print(df.head())
 
 print("\nDataset information:")
 df.info()
+
+

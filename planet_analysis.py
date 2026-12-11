@@ -32,6 +32,30 @@ print(f"Larger: {larger / total * 100:.2f}%")
 print("\nMEDIAN PLANETARY RADIUS:")
 print(radius_data.median(), "Earth radii")
 
+# Classify exoplanets by radius
+
+earth_sized = (radius_data < 1.25).sum()
+
+super_earth = (
+    (radius_data >= 1.25) &
+    (radius_data < 2)
+).sum()
+
+sub_neptune = (
+    (radius_data >= 2) &
+    (radius_data < 4)
+).sum()
+
+giant_planets = (radius_data >= 4).sum()
+
+print("\nEXOPLANET CLASSIFICATION")
+print("------------------------")
+
+print("Earth-sized:", earth_sized)
+print("Super-Earth:", super_earth)
+print("Sub-Neptune:", sub_neptune)
+print("Giant planets:", giant_planets)
+
 # Create a histogram
 # Focus on planets with radius up to 20 Earth radii
 zoomed_data = radius_data[radius_data <= 20]
@@ -43,6 +67,36 @@ plt.hist(zoomed_data, bins=40, edgecolor="black")
 plt.xlabel("Planetary Radius (Earth radii)")
 plt.ylabel("Number of Planets")
 plt.title("Distribution of Exoplanet Radii (0–20 Earth Radii)")
+
+plt.tight_layout()
+plt.show()
+
+# Planet classification pie chart
+
+labels = [
+    "Earth-sized",
+    "Super-Earth",
+    "Sub-Neptune",
+    "Giant planets"
+]
+
+sizes = [
+    earth_sized,
+    super_earth,
+    sub_neptune,
+    giant_planets
+]
+
+plt.figure(figsize=(8, 8))
+
+plt.pie(
+    sizes,
+    labels=labels,
+    autopct="%1.1f%%",
+    startangle=90
+)
+
+plt.title("Exoplanet Classification Distribution")
 
 plt.tight_layout()
 plt.show()

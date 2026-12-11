@@ -100,3 +100,29 @@ plt.title("Exoplanet Classification Distribution")
 
 plt.tight_layout()
 plt.show()
+
+# Planetary density analysis
+
+# Convert Jupiter masses into Earth masses
+mass_earth = df["pl_bmassj"] * 317.83
+
+# Calculate relative density
+relative_density = mass_earth / (df["pl_rade"] ** 3)
+
+# Remove missing and invalid values
+density_data = relative_density[
+    relative_density.notna() &
+    (relative_density > 0) &
+    (df["pl_rade"] > 0)
+]
+
+print("\nPLANETARY DENSITY ANALYSIS")
+print("--------------------------")
+
+print("Planets with valid density:", len(density_data))
+
+print("Median relative density:",
+      density_data.median())
+
+print("Mean relative density:",
+      density_data.mean())

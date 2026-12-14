@@ -6,25 +6,31 @@ from io import StringIO
 
 url = "https://exoplanetarchive.ipac.caltech.edu/TAP/sync"
 
+
 query = """
 SELECT
     pl_name,
     hostname,
-pl_rade,
-pl_radeerr1,
-pl_radeerr2,
-pl_bmassj,
-pl_bmassprov,
-pl_bmassjerr1,
-pl_bmassjerr2,
-pl_bmassjlim,
+    pl_rade,
+    pl_radeerr1,
+    pl_radeerr2,
+    pl_bmassj,
+    pl_bmassprov,
+    pl_bmassjerr1,
+    pl_bmassjerr2,
+    pl_bmassjlim,
     pl_orbper,
     pl_eqt,
     st_teff,
-    sy_dist
-
+    sy_dist,
+    pl_insol,
+    pl_insolerr1,
+    pl_insolerr2,
+    pl_orbsmax,
+    st_lum
 FROM pscomppars
 """
+
 
 print("Connecting to NASA Exoplanet Archive...")
 

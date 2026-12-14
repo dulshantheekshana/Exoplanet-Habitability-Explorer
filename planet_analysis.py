@@ -379,3 +379,166 @@ print(
          "density_uncertainty_pct"]
     ].to_string(index=False)
 )
+
+# Classify density uncertainty
+
+def classify_uncertainty(value):
+    if pd.isna(value):
+        return "Unavailable"
+    elif value <= 20:
+        return "Low (<=20%)"
+    elif value <= 50:
+        return "Moderate (20-50%)"
+    else:
+        return "High (>50%)"
+
+
+quality_data["uncertainty_category"] = (
+    quality_data["density_uncertainty_pct"]
+    .apply(classify_uncertainty)
+)
+
+print("\nDENSITY UNCERTAINTY CATEGORIES")
+
+print(
+    quality_data["uncertainty_category"]
+    .value_counts()
+)
+
+
+# ==========================================
+# STAGE 5 - HABITABILITY ANALYSIS
+# STEP 2 - STELLAR INSOLATION
+# ==========================================
+
+insolation_data = df["pl_insol"].dropna()
+
+print("\nSTELLAR INSOLATION ANALYSIS")
+
+print("Planets with known insolation:", len(insolation_data))
+
+print("Median insolation:",
+      insolation_data.median())
+
+print("Mean insolation:",
+      insolation_data.mean())
+
+print("\nINSOLATION DISTRIBUTION")
+
+print("Below Earth's insolation:",
+      (insolation_data < 1).sum())
+
+print("Approximately Earth-like (0.8–1.2):",
+      ((insolation_data >= 0.8) &
+       (insolation_data <= 1.2)).sum())
+
+print("Above Earth's insolation:",
+      (insolation_data > 1).sum())
+
+
+# ==========================================
+# STEP 3 - EARTH-LIKE INSOLATION CANDIDATES
+# ==========================================
+
+earth_like = df[
+    (df["pl_insol"] >= 0.8) &
+    (df["pl_insol"] <= 1.2)
+].copy()
+
+earth_like = earth_like.sort_values(
+    by="pl_insol"
+)
+
+print("\nEARTH-LIKE INSOLATION CANDIDATES")
+
+print("Total candidates:", len(earth_like))
+
+print(
+    earth_like[
+        ["pl_name", "hostname", "pl_insol",
+         "pl_eqt", "pl_orbsmax", "st_teff"]
+    ].to_string(index=False)
+)
+
+earth_like.to_csv(
+    "data/earth_like_insolation_candidates.csv",
+    index=False
+)
+
+
+# ==========================================
+# STEP 4 - POTENTIALLY ROCKY CANDIDATES
+# ==========================================
+
+candidate_data = earth_like[
+    earth_like["pl_rade"].notna() &
+    (earth_like["pl_rade"] > 0)
+].copy()
+
+rocky_candidates = candidate_data[
+    candidate_data["pl_rade"] < 1.6
+].copy()
+
+print("\nPOTENTIALLY ROCKY CANDIDATES")
+
+print("Total:", len(rocky_candidates))
+
+print(
+    rocky_candidates[
+        ["pl_name", "pl_rade", "pl_insol",
+         "pl_eqt", "pl_bmassprov"]
+    ].sort_values("pl_rade").to_string(index=False)
+)
+
+
+
+# ==========================================
+# STEP 5 - CANDIDATE DATA QUALITY
+# ==========================================
+
+print("\nCANDIDATE DATA QUALITY")
+
+columns = [
+    "pl_name",
+    "pl_rade",
+    "pl_radeerr1",
+    "pl_radeerr2",
+    "pl_bmassj",
+    "pl_bmassprov",
+    "pl_bmassjerr1",
+    "pl_bmassjerr2",
+    "pl_bmassjlim"
+]
+
+print(
+    rocky_candidates[columns].to_string(index=False)
+)
+
+
+# ==========================================
+# STEP 6 - CANDIDATE DENSITY ANALYSIS
+# ==========================================
+
+candidate_data = rocky_candidates.copy()
+
+candidate_data["mass_earth"] = (
+    candidate_data["pl_bmassj"] * 317.83
+)
+
+candidate_data["relative_density"] = (
+    candidate_data["mass_earth"] /
+    candidate_data["pl_rade"] ** 3
+)
+
+print("\nCANDIDATE RELATIVE DENSITIES")
+
+print(
+    candidate_data[
+        ["pl_name", "mass_earth",
+         "pl_rade", "relative_density",
+         "pl_bmassprov"]
+    ].sort_values(
+        "relative_density",
+        ascending=False
+    ).to_string(index=False)
+)

@@ -542,3 +542,449 @@ print(
         ascending=False
     ).to_string(index=False)
 )
+
+
+# ==========================================
+# STEP 7 - DENSITY UNCERTAINTY
+# ==========================================
+
+candidate_data["mass_uncertainty_pct"] = (
+    (
+        candidate_data["pl_bmassjerr1"].abs() +
+        candidate_data["pl_bmassjerr2"].abs()
+    ) / 2
+) / candidate_data["pl_bmassj"] * 100
+
+candidate_data["radius_uncertainty_pct"] = (
+    (
+        candidate_data["pl_radeerr1"].abs() +
+        candidate_data["pl_radeerr2"].abs()
+    ) / 2
+) / candidate_data["pl_rade"] * 100
+
+candidate_data["density_uncertainty_pct"] = (
+    (
+        candidate_data["mass_uncertainty_pct"] ** 2 +
+        (3 * candidate_data["radius_uncertainty_pct"]) ** 2
+    ) ** 0.5
+)
+
+print("\nDENSITY UNCERTAINTY ANALYSIS")
+
+print(
+    candidate_data[
+        ["pl_name", "mass_uncertainty_pct",
+         "radius_uncertainty_pct",
+         "density_uncertainty_pct"]
+    ].to_string(index=False)
+)
+
+
+
+# ==========================================
+# STEP 8 - HIGHER-CONFIDENCE DATA SUBSET
+# ==========================================
+
+reliable_candidates = candidate_data[
+    (candidate_data["pl_bmassprov"] == "Mass") &
+    (candidate_data["pl_bmassjlim"] == 0) &
+    (candidate_data["pl_bmassjerr1"].notna()) &
+    (candidate_data["pl_bmassjerr2"].notna()) &
+    (candidate_data["pl_radeerr1"].notna()) &
+    (candidate_data["pl_radeerr2"].notna())
+].copy()
+
+print("\nCANDIDATES WITH COMPLETE MEASUREMENTS")
+
+print("Total:", len(reliable_candidates))
+
+print(
+    reliable_candidates[
+        ["pl_name", "pl_rade", "pl_bmassj",
+         "relative_density", "density_uncertainty_pct"]
+    ].to_string(index=False)
+)
+
+
+
+# ==========================================
+# STEP 9 - KOPPARAPU HABITABLE ZONE MODEL
+# ==========================================
+
+def calculate_hz_boundaries(teff):
+
+    # Model validity range
+    if pd.isna(teff) or not (2600 <= teff <= 7200):
+        return pd.Series([float("nan"), float("nan")])
+
+    T = teff - 5780
+
+    # Inner boundary: Runaway Greenhouse
+    inner = (
+        1.107
+        + 1.332e-4 * T
+        + 1.580e-8 * T**2
+        - 8.308e-12 * T**3
+        - 1.931e-15 * T**4
+    )
+
+    # Outer boundary: Maximum Greenhouse
+    outer = (
+        0.356
+        + 6.171e-5 * T
+        + 1.698e-9 * T**2
+        - 3.198e-12 * T**3
+        - 5.575e-16 * T**4
+    )
+
+    return pd.Series([inner, outer])
+
+
+candidate_data[
+    ["hz_inner_flux", "hz_outer_flux"]
+] = candidate_data["st_teff"].apply(
+    calculate_hz_boundaries
+)
+
+
+def classify_hz(row):
+
+    if pd.isna(row["hz_inner_flux"]):
+        return "Outside model temperature range"
+
+    if pd.isna(row["pl_insol"]):
+        return "Insolation unavailable"
+
+    if row["pl_insol"] > row["hz_inner_flux"]:
+        return "Inside inner boundary"
+
+    elif row["pl_insol"] < row["hz_outer_flux"]:
+        return "Beyond outer boundary"
+
+    else:
+        return "Within conservative HZ"
+
+
+candidate_data["hz_status"] = candidate_data.apply(
+    classify_hz,
+    axis=1
+)
+
+print("\nKOPPARAPU HABITABLE ZONE ANALYSIS")
+
+print(
+    candidate_data[
+        ["pl_name", "st_teff", "pl_insol",
+         "hz_inner_flux", "hz_outer_flux",
+         "hz_status"]
+    ].to_string(index=False)
+)
+
+
+
+# ==========================================
+# STEP 10 - HABITABLE ZONE ANALYSIS (66)
+# ==========================================
+
+earth_like[
+    ["hz_inner_flux", "hz_outer_flux"]
+] = earth_like["st_teff"].apply(
+    calculate_hz_boundaries
+)
+
+earth_like["hz_status"] = earth_like.apply(
+    classify_hz,
+    axis=1
+)
+
+print("\nHABITABLE ZONE RESULTS - ALL 66")
+
+print("\nSTATUS DISTRIBUTION")
+
+print(earth_like["hz_status"].value_counts())
+
+print("\nPLANETS WITHIN CONSERVATIVE HZ")
+
+hz_candidates = earth_like[
+    earth_like["hz_status"] == "Within conservative HZ"
+].copy()
+
+print("Total:", len(hz_candidates))
+
+print(
+    hz_candidates[
+        ["pl_name", "pl_rade", "pl_insol",
+         "st_teff", "hz_inner_flux", "hz_outer_flux"]
+    ].to_string(index=False)
+)
+
+hz_candidates.to_csv(
+    "data/habitable_zone_candidates.csv",
+    index=False
+)
+
+
+
+# ==========================================
+# STEP 11 - ROCKY HZ CANDIDATES
+# ==========================================
+
+rocky_hz_candidates = earth_like[
+    (earth_like["hz_status"] == "Within conservative HZ") &
+    (earth_like["pl_rade"] > 0) &
+    (earth_like["pl_rade"] < 1.6)
+].copy()
+
+print("\nPOTENTIALLY ROCKY HZ CANDIDATES")
+
+print("Total:", len(rocky_hz_candidates))
+
+print(
+    rocky_hz_candidates[
+        ["pl_name", "pl_rade", "pl_insol",
+         "pl_eqt", "st_teff", "pl_bmassprov"]
+    ].to_string(index=False)
+)
+
+rocky_hz_candidates.to_csv(
+    "data/rocky_habitable_zone_candidates.csv",
+    index=False
+)
+
+
+
+# ==========================================
+# STEP 12 - HABITABLE ZONE DISTANCES
+# ==========================================
+
+final_candidates = rocky_hz_candidates.copy()
+
+# Convert logarithmic stellar luminosity to solar units
+final_candidates["luminosity_solar"] = (
+    10 ** final_candidates["st_lum"]
+)
+
+# Calculate habitable-zone distances
+final_candidates["hz_inner_au"] = (
+    final_candidates["luminosity_solar"] /
+    final_candidates["hz_inner_flux"]
+) ** 0.5
+
+final_candidates["hz_outer_au"] = (
+    final_candidates["luminosity_solar"] /
+    final_candidates["hz_outer_flux"]
+) ** 0.5
+
+print("\nHABITABLE ZONE DISTANCE ANALYSIS")
+
+print(
+    final_candidates[
+        ["pl_name", "pl_orbsmax",
+         "hz_inner_au", "hz_outer_au"]
+    ].to_string(index=False)
+)
+
+# STEP 13 - INSOLATION VERIFICATION
+
+final_candidates["calculated_insolation"] = (
+    final_candidates["luminosity_solar"] /
+    (final_candidates["pl_orbsmax"] ** 2)
+)
+
+final_candidates["insolation_difference"] = (
+    final_candidates["calculated_insolation"] -
+    final_candidates["pl_insol"]
+)
+
+print("\nINSOLATION VERIFICATION")
+
+print(
+    final_candidates[
+        ["pl_name", "pl_insol",
+         "calculated_insolation",
+         "insolation_difference"]
+    ].to_string(index=False)
+)
+
+import matplotlib.pyplot as plt
+
+for _, row in final_candidates.iterrows():
+
+    plt.figure(figsize=(8, 2))
+
+    plt.axvspan(
+        row["hz_inner_au"],
+        row["hz_outer_au"],
+        alpha=0.3,
+        label="Habitable Zone"
+    )
+
+    plt.axvline(
+        row["pl_orbsmax"],
+        linestyle="--",
+        label="Planet Orbit"
+    )
+
+    plt.title(f'{row["pl_name"]} - Habitable Zone')
+    plt.xlabel("Orbital Distance (AU)")
+    plt.yticks([])
+    plt.legend()
+    plt.grid(axis="x", alpha=0.3)
+
+    plt.show()
+
+    # STEP 15 - RELATIVE HZ POSITION
+
+final_candidates["hz_position"] = (
+    (final_candidates["pl_orbsmax"] -
+     final_candidates["hz_inner_au"]) /
+    (final_candidates["hz_outer_au"] -
+     final_candidates["hz_inner_au"])
+)
+
+print("\nRELATIVE HABITABLE ZONE POSITION")
+
+print(
+    final_candidates[
+        ["pl_name", "hz_position"]
+    ].to_string(index=False)
+)
+
+# STEP 16 - INNER HZ FLUX MARGIN
+
+final_candidates["inner_flux_margin"] = (
+    (1 - final_candidates["pl_insol"] /
+     final_candidates["hz_inner_flux"]) * 100
+)
+
+print("\nINNER HZ FLUX MARGIN")
+
+print(
+    final_candidates[
+        ["pl_name", "pl_insol",
+         "hz_inner_flux", "inner_flux_margin"]
+    ].to_string(index=False)
+)
+
+# STEP 17 - OUTER HZ FLUX MARGIN
+
+final_candidates["outer_flux_margin"] = (
+    (final_candidates["pl_insol"] /
+     final_candidates["hz_outer_flux"] - 1) * 100
+)
+
+print("\nOUTER HZ FLUX MARGIN")
+
+print(
+    final_candidates[
+        ["pl_name", "pl_insol",
+         "hz_outer_flux", "outer_flux_margin"]
+    ].to_string(index=False)
+)
+
+
+# STEP 18 - FINAL HZ COMPARISON
+
+comparison = final_candidates[
+    ["pl_name", "pl_rade", "pl_insol",
+     "hz_inner_au", "pl_orbsmax",
+     "hz_outer_au", "hz_position",
+     "inner_flux_margin", "outer_flux_margin"]
+].copy()
+
+comparison = comparison.round(4)
+
+print("\nFINAL HABITABLE ZONE COMPARISON")
+print(comparison.to_string(index=False))
+
+
+# STEP 19 - HOST STAR ANALYSIS
+
+star_analysis = final_candidates[
+    ["pl_name", "hostname", "st_teff",
+     "st_lum", "luminosity_solar", "sy_dist"]
+].copy()
+
+print("\nHOST STAR COMPARISON")
+print(star_analysis.to_string(index=False))
+
+import matplotlib.pyplot as plt
+
+fig, axes = plt.subplots(1, 2, figsize=(12, 5))
+
+# Stellar temperatures
+axes[0].bar(
+    star_analysis["hostname"],
+    star_analysis["st_teff"]
+)
+axes[0].set_title("Host Star Effective Temperature")
+axes[0].set_ylabel("Temperature (K)")
+
+# Stellar luminosities
+axes[1].bar(
+    star_analysis["hostname"],
+    star_analysis["luminosity_solar"]
+)
+axes[1].set_title("Host Star Luminosity")
+axes[1].set_ylabel("Luminosity (Solar Units)")
+
+plt.tight_layout()
+plt.show()
+
+sun_temperature = 5778
+sun_luminosity = 1.0
+
+star_analysis["temperature_ratio"] = (
+    star_analysis["st_teff"] / sun_temperature
+)
+
+star_analysis["luminosity_percentage"] = (
+    star_analysis["luminosity_solar"] * 100
+)
+
+print(star_analysis[
+    ["hostname", "temperature_ratio",
+     "luminosity_percentage"]
+].to_string(index=False))
+
+# STEP 21 - WIEN'S DISPLACEMENT LAW
+
+wien_constant = 2.898e-3
+
+star_analysis["peak_wavelength_nm"] = (
+    wien_constant / star_analysis["st_teff"]
+) * 1e9
+
+print("\nSTELLAR PEAK WAVELENGTH ANALYSIS")
+
+print(
+    star_analysis[
+        ["hostname", "st_teff", "peak_wavelength_nm"]
+    ].to_string(index=False)
+)
+
+sun_temp = 5778
+
+sun_peak_nm = (2.898e-3 / sun_temp) * 1e9
+
+star_analysis["sun_peak_nm"] = sun_peak_nm
+
+star_analysis["peak_shift_percentage"] = (
+    (star_analysis["peak_wavelength_nm"] /
+     sun_peak_nm - 1) * 100
+)
+
+print("SUN PEAK WAVELENGTH:", sun_peak_nm, "nm")
+
+print(
+    star_analysis[
+        ["hostname", "peak_wavelength_nm",
+         "peak_shift_percentage"]
+    ].to_string(index=False)
+)
+
+# STEP 23 - CHECK AVAILABLE STELLAR DATA
+
+print("\nAVAILABLE STELLAR PARAMETERS")
+
+print(df.columns.tolist())

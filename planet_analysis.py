@@ -988,3 +988,618 @@ print(
 print("\nAVAILABLE STELLAR PARAMETERS")
 
 print(df.columns.tolist())
+
+# STEP 24 - ORBITAL PERIOD ANALYSIS
+
+print("\nPLANETARY ORBITAL PERIODS")
+
+print(
+    final_candidates[
+        ["pl_name", "hostname", "pl_orbper"]
+    ].to_string(index=False)
+)
+
+
+# STEP 25 - ORBITAL FREQUENCY
+
+final_candidates["orbital_frequency_hz"] = (
+    1 / (final_candidates["pl_orbper"] * 86400)
+)
+
+print("\nORBITAL FREQUENCY ANALYSIS")
+
+print(
+    final_candidates[
+        ["pl_name", "pl_orbper",
+         "orbital_frequency_hz"]
+    ].to_string(index=False)
+)
+
+# STEP 26 - ORBITAL ANGULAR VELOCITY
+
+import numpy as np
+
+final_candidates["angular_velocity"] = (
+    2 * np.pi *
+    final_candidates["orbital_frequency_hz"]
+)
+
+print("\nORBITAL ANGULAR VELOCITY")
+
+print(
+    final_candidates[
+        ["pl_name", "angular_velocity"]
+    ].to_string(index=False)
+)
+
+
+# STEP 27 - KEPLER'S THIRD LAW VALIDATION
+
+G = 6.67430e-11
+AU = 1.495978707e11
+DAY = 86400
+SOLAR_MASS = 1.98847e30
+
+# Calculate stellar masses using Kepler's Third Law
+final_candidates["stellar_mass_solar"] = (
+    (4 * np.pi**2 *
+     (final_candidates["pl_orbsmax"] * AU)**3) /
+    (G * (final_candidates["pl_orbper"] * DAY)**2)
+) / SOLAR_MASS
+
+print("\nSTELLAR MASS ESTIMATION")
+
+print(
+    final_candidates[
+        ["hostname", "pl_name", "stellar_mass_solar"]
+    ].to_string(index=False)
+)
+
+# Retrieve NASA catalogue stellar masses
+print("\nNASA CATALOGUE STELLAR MASSES")
+
+comparison = df[
+    df["pl_name"].isin(
+        ["TOI-700 d", "LP 890-9 c", "GJ 3378 b"]
+    )
+][
+    ["pl_name", "hostname", "st_mass"]
+].copy()
+
+print(comparison.to_string(index=False))
+
+# Compare calculated and catalogue values
+print("\nKEPLER'S LAW VALIDATION")
+
+comparison = comparison.merge(
+    final_candidates[
+        ["pl_name", "stellar_mass_solar"]
+    ],
+    on="pl_name",
+    how="left"
+)
+
+comparison["percentage_difference"] = (
+    abs(
+        comparison["stellar_mass_solar"] -
+        comparison["st_mass"]
+    ) / comparison["st_mass"] * 100
+)
+
+print(
+    comparison[
+        [
+            "hostname",
+            "st_mass",
+            "stellar_mass_solar",
+            "percentage_difference"
+        ]
+    ].to_string(index=False)
+)
+
+
+# STEP 28 - ORBITAL VELOCITY
+
+final_candidates["orbital_velocity_ms"] = (
+    (2 * np.pi * final_candidates["pl_orbsmax"] * AU) /
+    (final_candidates["pl_orbper"] * DAY)
+)
+
+print("\nORBITAL VELOCITY ANALYSIS")
+
+print(
+    final_candidates[
+        ["pl_name", "orbital_velocity_ms"]
+    ].to_string(index=False)
+)
+
+# STEP 29 - ORBITAL ACCELERATION
+
+final_candidates["orbital_acceleration"] = (
+    final_candidates["orbital_velocity_ms"]**2 /
+    (final_candidates["pl_orbsmax"] * AU)
+)
+
+print("\nORBITAL ACCELERATION ANALYSIS")
+
+print(
+    final_candidates[
+        ["pl_name", "orbital_acceleration"]
+    ].to_string(index=False)
+)
+
+# STEP 30 - ORBITAL ACCELERATION IN EARTH-G
+
+EARTH_G = 9.80665
+
+final_candidates["orbital_acceleration_g"] = (
+    final_candidates["orbital_acceleration"] / EARTH_G
+)
+
+print("\nORBITAL ACCELERATION IN EARTH-G")
+
+print(
+    final_candidates[
+        ["pl_name", "orbital_acceleration_g"]
+    ].to_string(index=False)
+)
+
+# STEP 31 - PLANETARY ESCAPE VELOCITY
+
+G = 6.67430e-11
+JUPITER_MASS = 1.89813e27
+EARTH_RADIUS = 6.371e6
+
+final_candidates["mass_kg"] = (
+    final_candidates["pl_bmassj"] * JUPITER_MASS
+)
+
+final_candidates["radius_m"] = (
+    final_candidates["pl_rade"] * EARTH_RADIUS
+)
+
+final_candidates["escape_velocity_ms"] = np.sqrt(
+    (2 * G * final_candidates["mass_kg"]) /
+    final_candidates["radius_m"]
+)
+
+print("\nPLANETARY ESCAPE VELOCITY")
+
+print(
+    final_candidates[
+        ["pl_name", "escape_velocity_ms"]
+    ].to_string(index=False)
+)
+
+# STEP 32 - ESCAPE VELOCITY COMPARISON
+
+EARTH_ESCAPE_VELOCITY = 11186  # m/s
+
+final_candidates["escape_velocity_earth_ratio"] = (
+    final_candidates["escape_velocity_ms"] /
+    EARTH_ESCAPE_VELOCITY
+)
+
+print("\nESCAPE VELOCITY COMPARISON")
+
+print(
+    final_candidates[
+        [
+            "pl_name",
+            "pl_rade",
+            "pl_bmassj",
+            "escape_velocity_ms",
+            "escape_velocity_earth_ratio"
+        ]
+    ].to_string(index=False)
+)
+
+# STEP 33 - PLANETARY SURFACE GRAVITY
+
+final_candidates["surface_gravity"] = (
+    G * final_candidates["mass_kg"] /
+    (final_candidates["radius_m"] ** 2)
+)
+
+final_candidates["surface_gravity_earth_ratio"] = (
+    final_candidates["surface_gravity"] / 9.80665
+)
+
+print("\nPLANETARY SURFACE GRAVITY")
+
+print(
+    final_candidates[
+        [
+            "pl_name",
+            "surface_gravity",
+            "surface_gravity_earth_ratio"
+        ]
+    ].to_string(index=False)
+)
+
+# STEP 34 - COMPLETE PLANETARY PHYSICAL COMPARISON
+
+print("\nPLANETARY PHYSICAL COMPARISON")
+
+print(
+    final_candidates[
+        [
+            "pl_name",
+            "pl_rade",
+            "pl_bmassj",
+            "pl_eqt",
+            "surface_gravity",
+            "escape_velocity_ms",
+            "orbital_velocity_ms",
+            "orbital_acceleration"
+        ]
+    ].to_string(index=False)
+)
+
+# STEP 35 - SURFACE GRAVITATIONAL POTENTIAL
+
+final_candidates["gravitational_potential"] = (
+    -G * final_candidates["mass_kg"] /
+    final_candidates["radius_m"]
+)
+
+print("\nSURFACE GRAVITATIONAL POTENTIAL")
+
+print(
+    final_candidates[
+        ["pl_name", "gravitational_potential"]
+    ].to_string(index=False)
+)
+
+# STEP 36 - GRAVITATIONAL POTENTIAL COMPARISON
+
+EARTH_POTENTIAL = -6.25e7
+
+final_candidates["potential_earth_ratio"] = (
+    final_candidates["gravitational_potential"] /
+    EARTH_POTENTIAL
+)
+
+print("\nGRAVITATIONAL POTENTIAL COMPARISON")
+
+print(
+    final_candidates[
+        ["pl_name", "potential_earth_ratio"]
+    ].to_string(index=False)
+)
+
+
+# STEP 37.1 - PLANETARY PHYSICS COMPARISON
+
+physics_comparison = final_candidates[
+    [
+        "pl_name",
+        "surface_gravity",
+        "escape_velocity_ms",
+        "gravitational_potential",
+        "orbital_velocity_ms",
+        "orbital_acceleration"
+    ]
+].copy()
+
+print("\nPLANETARY PHYSICS COMPARISON")
+
+print(
+    physics_comparison.to_string(
+        index=False,
+        float_format=lambda x: f"{x:.3f}"
+    )
+)
+
+
+# STEP 37.3 - SCIENTIFIC INTERPRETATION
+
+print("\nSCIENTIFIC INTERPRETATION")
+
+for _, planet in physics_comparison.iterrows():
+
+    print(f"\nPlanet: {planet['pl_name']}")
+
+    print(
+        f"Surface gravity: "
+        f"{planet['surface_gravity']:.2f} m/s²"
+    )
+
+    print(
+        f"Escape velocity: "
+        f"{planet['escape_velocity_ms'] / 1000:.2f} km/s"
+    )
+
+    print(
+        f"Orbital velocity: "
+        f"{planet['orbital_velocity_ms'] / 1000:.2f} km/s"
+    )
+
+    print(
+        f"Orbital acceleration: "
+        f"{planet['orbital_acceleration']:.4f} m/s²"
+    )
+
+
+# STEP 38.1 - SURFACE GRAVITY COMPARISON CHART
+
+import matplotlib.pyplot as plt
+from pathlib import Path
+
+# Create visualization folder
+Path("visualizations").mkdir(exist_ok=True)
+
+plt.figure(figsize=(10, 6))
+
+plt.bar(
+    physics_comparison["pl_name"],
+    physics_comparison["surface_gravity"]
+)
+
+# Earth's surface gravity reference
+plt.axhline(
+    y=9.80665,
+    linestyle="--",
+    label="Earth (9.81 m/s²)"
+)
+
+plt.title("Surface Gravity Comparison of Exoplanet Candidates")
+plt.xlabel("Exoplanet")
+plt.ylabel("Surface Gravity (m/s²)")
+
+plt.legend()
+plt.grid(axis="y", alpha=0.3)
+
+plt.tight_layout()
+
+plt.savefig(
+    "visualizations/surface_gravity_comparison.png",
+    dpi=300
+)
+
+plt.show()
+
+print("\nSurface gravity chart saved successfully!")
+
+
+
+
+# STEP 38.2 - ESCAPE VELOCITY COMPARISON
+
+plt.figure(figsize=(10, 6))
+
+escape_velocity_kms = (
+    physics_comparison["escape_velocity_ms"] / 1000
+)
+
+plt.bar(
+    physics_comparison["pl_name"],
+    escape_velocity_kms
+)
+
+# Earth's escape velocity
+plt.axhline(
+    y=11.186,
+    linestyle="--",
+    label="Earth (11.19 km/s)"
+)
+
+plt.title("Escape Velocity Comparison of Exoplanet Candidates")
+plt.xlabel("Exoplanet")
+plt.ylabel("Escape Velocity (km/s)")
+
+plt.legend()
+plt.grid(axis="y", alpha=0.3)
+
+plt.tight_layout()
+
+plt.savefig(
+    "visualizations/escape_velocity_comparison.png",
+    dpi=300
+)
+
+plt.show()
+
+print("\nEscape velocity chart saved successfully!")
+
+
+
+# STEP 38.3 - ORBITAL VELOCITY COMPARISON
+
+plt.figure(figsize=(10, 6))
+
+orbital_velocity_kms = (
+    physics_comparison["orbital_velocity_ms"] / 1000
+)
+
+plt.bar(
+    physics_comparison["pl_name"],
+    orbital_velocity_kms
+)
+
+# Earth's average orbital velocity
+plt.axhline(
+    y=29.78,
+    linestyle="--",
+    label="Earth (29.78 km/s)"
+)
+
+plt.title("Orbital Velocity Comparison of Exoplanet Candidates")
+plt.xlabel("Exoplanet")
+plt.ylabel("Orbital Velocity (km/s)")
+
+plt.legend()
+plt.grid(axis="y", alpha=0.3)
+
+plt.tight_layout()
+
+plt.savefig(
+    "visualizations/orbital_velocity_comparison.png",
+    dpi=300
+)
+
+plt.show()
+
+print("\nOrbital velocity chart saved successfully!")
+
+
+
+# STEP 38.4 - ORBITAL ACCELERATION COMPARISON
+
+plt.figure(figsize=(10, 6))
+
+plt.bar(
+    physics_comparison["pl_name"],
+    physics_comparison["orbital_acceleration"]
+)
+
+plt.title("Orbital Acceleration Comparison of Exoplanet Candidates")
+plt.xlabel("Exoplanet")
+plt.ylabel("Orbital Acceleration (m/s²)")
+
+plt.grid(axis="y", alpha=0.3)
+
+plt.tight_layout()
+
+plt.savefig(
+    "visualizations/orbital_acceleration_comparison.png",
+    dpi=300
+)
+
+plt.show()
+
+print("\nOrbital acceleration chart saved successfully!")
+
+
+
+# STEP 38.5 - GRAVITATIONAL POTENTIAL COMPARISON
+
+plt.figure(figsize=(10, 6))
+
+potential_magnitude = (
+    physics_comparison["gravitational_potential"].abs() / 1e6
+)
+
+plt.bar(
+    physics_comparison["pl_name"],
+    potential_magnitude
+)
+
+plt.title("Surface Gravitational Potential Comparison")
+plt.xlabel("Exoplanet")
+plt.ylabel("Potential Magnitude (Million J/kg)")
+
+plt.grid(axis="y", alpha=0.3)
+
+plt.tight_layout()
+
+plt.savefig(
+    "visualizations/gravitational_potential_comparison.png",
+    dpi=300
+)
+
+plt.show()
+
+print("\nGravitational potential chart saved successfully!")
+
+
+
+# STEP 39 - FINAL EXOPLANET COMPARISON DATASET
+
+from pathlib import Path
+
+final_report = final_candidates[
+    [
+        "pl_name",
+        "pl_rade",
+        "pl_insol",
+        "pl_eqt",
+        "st_teff",
+        "surface_gravity",
+        "escape_velocity_ms",
+        "gravitational_potential",
+        "orbital_velocity_ms",
+        "orbital_acceleration"
+    ]
+].copy()
+
+# Save final comparison dataset
+Path("results").mkdir(exist_ok=True)
+
+final_report.to_csv(
+    "results/final_candidate_comparison.csv",
+    index=False
+)
+
+print("\nFINAL EXOPLANET COMPARISON DATASET")
+
+print(final_report.to_string(index=False))
+
+print("\nFinal comparison dataset saved successfully!")
+
+
+
+# STEP 40.1 - PLANETARY MASS RELIABILITY ANALYSIS
+
+mass_quality = final_candidates[
+    [
+        "pl_name",
+        "pl_bmassj",
+        "pl_bmassprov",
+        "pl_bmassjlim",
+        "pl_bmassjerr1",
+        "pl_bmassjerr2"
+    ]
+].copy()
+
+print("\nPLANETARY MASS RELIABILITY ANALYSIS")
+
+print(mass_quality.to_string(index=False))
+
+print("\nMASS PROVENANCE SUMMARY")
+
+print(
+    mass_quality["pl_bmassprov"]
+    .value_counts()
+)
+
+
+# STEP 40.3 - MASS RELIABILITY CLASSIFICATION
+
+def classify_mass(row):
+
+    if row["pl_bmassjlim"] == 1:
+        return "Lower-limit mass"
+
+    elif row["pl_bmassprov"] == "M-R relationship":
+        return "Model-estimated mass"
+
+    elif row["pl_bmassprov"] == "Msini":
+        return "Minimum mass (Msini)"
+
+    else:
+        return "Other mass measurement"
+
+mass_quality["mass_classification"] = mass_quality.apply(
+    classify_mass,
+    axis=1
+)
+
+print("\nMASS RELIABILITY CLASSIFICATION")
+
+print(
+    mass_quality[
+        ["pl_name", "mass_classification"]
+    ].to_string(index=False)
+)
+
+
+# STEP 41 - SAVE MASS RELIABILITY RESULTS
+
+mass_quality.to_csv(
+    "results/mass_reliability_analysis.csv",
+    index=False
+)
+
+print("\nMass reliability analysis saved successfully!")
+print("File: results/mass_reliability_analysis.csv")

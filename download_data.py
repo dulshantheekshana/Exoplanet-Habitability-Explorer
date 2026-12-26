@@ -6,7 +6,6 @@ from io import StringIO
 
 url = "https://exoplanetarchive.ipac.caltech.edu/TAP/sync"
 
-
 query = """
 SELECT
     pl_name,
@@ -22,6 +21,7 @@ SELECT
     pl_orbper,
     pl_eqt,
     st_teff,
+    st_mass,
     sy_dist,
     pl_insol,
     pl_insolerr1,
@@ -31,12 +31,14 @@ SELECT
 FROM pscomppars
 """
 
-
 print("Connecting to NASA Exoplanet Archive...")
 
 response = requests.get(
     url,
-    params={"query": query, "format": "csv"},
+    params={
+        "query": query,
+        "format": "csv"
+    },
     timeout=60
 )
 
@@ -59,4 +61,4 @@ print(df.head())
 print("\nDataset information:")
 df.info()
 
-
+print("\nStellar mass column available:", "st_mass" in df.columns)

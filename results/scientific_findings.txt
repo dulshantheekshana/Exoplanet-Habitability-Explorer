@@ -1,0 +1,54 @@
+# Scientific Findings — Exoplanet Discovery & Habitability Explorer
+
+## 1. Candidate Selection
+
+Three potentially rocky exoplanet candidates were selected using the following screening criteria:
+
+- Planetary radius below 1.6 Earth radii.
+- Stellar insolation between 0.8 and 1.2 times Earth's insolation.
+- Located within the conservative habitable zone according to the selected Kopparapu model.
+
+Selected candidates:
+- TOI-700 d
+- LP 890-9 c
+- GJ 3378 b
+
+These are potential habitability candidates, not confirmed habitable planets.
+
+## 2. Planetary Characteristics
+
+All three candidates have relatively small radii and receive stellar energy within the selected Earth-like insolation range.
+
+Their equilibrium temperatures range from approximately 268.8 K to 272 K. These are calculated equilibrium temperatures, not measured surface temperatures.
+
+## 3. Orbital Physics
+
+All three candidates have calculated orbital velocities greater than Earth's average orbital velocity.
+
+LP 890-9 c has the highest calculated orbital velocity (51.25 km/s), while TOI-700 d has the lowest (47.73 km/s).
+
+LP 890-9 c also has the highest calculated orbital acceleration.
+
+## 4. Surface Physics
+
+The calculated surface gravity and escape velocity differ significantly between the candidates.
+
+LP 890-9 c has the highest calculated values, but its mass is a lower limit. Therefore, its derived surface gravity, escape velocity and gravitational potential must be treated as uncertain lower-limit estimates.
+
+## 5. Mass Reliability
+
+The NASA archive reports different mass provenance for the candidates:
+
+- TOI-700 d: Model-estimated mass using a mass-radius relationship.
+- LP 890-9 c: Lower-limit mass.
+- GJ 3378 b: Minimum mass (Msini).
+
+These differences affect the reliability of comparisons based on planetary mass.
+
+## 6. Overall Finding
+
+The analysis identified three interesting exoplanet candidates that satisfy the selected radius, insolation and habitable-zone screening criteria.
+
+However, being located within a calculated habitable zone does not prove that a planet has liquid surface water or supports life.
+
+Further investigation of atmospheric composition, stellar activity, planetary climate and mass measurements would be necessary to assess their actual habitability.

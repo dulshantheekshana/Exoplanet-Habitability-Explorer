@@ -1,0 +1,51 @@
+# Project Methodology
+
+## 1. Data Collection
+Planetary data was retrieved from the NASA Exoplanet Archive using its TAP (Table Access Protocol) service and the `pscomppars` table.
+
+The dataset includes planetary radius, mass, orbital period, equilibrium temperature, stellar temperature, stellar luminosity, distance and insolation.
+
+## 2. Data Processing
+Python and pandas were used to:
+- Load and inspect the dataset.
+- Identify missing values.
+- Examine data types.
+- Check for duplicate records.
+- Filter planets with available physical parameters.
+
+## 3. Candidate Selection
+Candidates were selected using three screening criteria:
+- Planetary radius below 1.6 Earth radii.
+- Insolation between 0.8 and 1.2 times Earth's insolation.
+- Position within the conservative habitable zone.
+
+## 4. Habitability Analysis
+The project used the Kopparapu habitable-zone model to estimate conservative habitable-zone boundaries based on host-star effective temperature.
+
+## 5. Orbital Analysis
+The following calculations were performed:
+- Orbital frequency.
+- Angular velocity.
+- Stellar mass estimation using Kepler's third law.
+- Orbital velocity.
+- Orbital acceleration.
+
+## 6. Planetary Physics
+The following physical properties were calculated:
+- Planetary surface gravity.
+- Escape velocity.
+- Surface gravitational potential.
+
+## 7. Mass Reliability Analysis
+Planetary mass provenance and available uncertainty information were examined to identify limitations in the derived physical properties.
+
+## 8. Data Visualization
+Matplotlib was used to create scientific comparison charts for:
+- Surface gravity.
+- Escape velocity.
+- Orbital velocity.
+- Orbital acceleration.
+- Gravitational potential.
+
+## 9. Exporting Results
+The final candidate comparison and mass reliability analyses were exported as CSV files for further examination and reporting.

@@ -1,0 +1,4 @@
+pl_name,pl_bmassj,pl_bmassprov,pl_bmassjlim,pl_bmassjerr1,pl_bmassjerr2,mass_classification
+TOI-700 d,0.00497,M-R relationship,0.0,,,Model-estimated mass
+LP 890-9 c,0.0796027,Mass,1.0,,,Lower-limit mass
+GJ 3378 b,0.00723661,Msini,0.0,0.00125854,-0.00125854,Minimum mass (Msini)

@@ -1,0 +1,33 @@
+# Project Limitations
+
+## 1. Data Limitations
+- The analysis uses the NASA Exoplanet Archive's composite planetary parameters.
+- Different measurements may come from different studies and methods.
+- Missing values and measurement uncertainties affect the reliability of some calculations.
+
+## 2. Mass Uncertainty
+- TOI-700 d uses a mass estimated from a mass-radius relationship.
+- LP 890-9 c has a lower-limit mass.
+- GJ 3378 b has a minimum mass (Msini), which may differ from its true mass.
+
+## 3. Habitability Limitations
+- Habitable-zone calculations are based on simplified stellar and planetary models.
+- Equilibrium temperature does not represent actual surface temperature.
+- The presence of liquid water or life cannot be confirmed using the available dataset.
+
+## 4. Atmospheric Limitations
+- Atmospheric composition and pressure were not analysed.
+- Greenhouse effects and cloud coverage were not modelled.
+- Surface conditions remain unknown.
+
+## 5. Stellar Limitations
+- Stellar activity, flare frequency, ultraviolet radiation and stellar age were not investigated.
+- Stellar temperature alone cannot determine the complete radiation environment of a planet.
+
+## 6. Physical Model Assumptions
+- Orbital velocity and acceleration calculations assume approximately circular orbits.
+- Some planetary physical properties depend on estimated or minimum masses.
+- The calculations do not include detailed atmospheric, tidal or internal-structure models.
+
+## Conclusion
+The project provides a preliminary computational comparison of three potentially rocky habitable-zone exoplanet candidates. Its results should be interpreted as model-based estimates rather than confirmation of planetary habitability.
